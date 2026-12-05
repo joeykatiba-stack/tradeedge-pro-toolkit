@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { LineChart } from "lucide-react";
-import { getAuthCallbackUrl, getAuthErrorMessage, getSafeAuthRedirect, saveAuthRedirect } from "@/lib/auth-flow";
+import { getAuthCallbackUrl, getAuthErrorMessage, saveAuthRedirect } from "@/lib/auth-flow";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/auth")({
@@ -48,17 +48,6 @@ function AuthPage() {
     toast.success("Account created! Check your email if confirmation is required.");
     if (session) navigate({ to: "/dashboard", replace: true });
   }
-  async function google() {
-    setLoading(true);
-    const redirectPath = getSafeAuthRedirect("/dashboard");
-    saveAuthRedirect(redirectPath);
-    const redirectTo = await getAuthCallbackUrl();
-    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
-    if (error) {
-      setLoading(false);
-      toast.error(getAuthErrorMessage(error));
-    }
-  }
   async function reset(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
@@ -88,8 +77,6 @@ function AuthPage() {
           </form>
         ) : (
           <>
-            <Button onClick={google} disabled={loading} variant="outline" className="w-full mb-4">Continue with Google</Button>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground mb-4"><span className="h-px flex-1 bg-border" />OR<span className="h-px flex-1 bg-border" /></div>
             <Tabs defaultValue="signin">
               <TabsList className="grid grid-cols-2 w-full"><TabsTrigger value="signin">Sign In</TabsTrigger><TabsTrigger value="signup">Sign Up</TabsTrigger></TabsList>
               <TabsContent value="signin">
