@@ -1,14 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { LineChart } from "lucide-react";
-import { exchangeOAuthCodeFromUrl, getSafeAuthRedirect, saveAuthRedirect } from "@/lib/auth-flow";
+import { getAuthCallbackUrl, getAuthErrorMessage, getSafeAuthRedirect, saveAuthRedirect } from "@/lib/auth-flow";
 import { useAuth } from "@/hooks/use-auth";
 
 export const Route = createFileRoute("/auth")({
@@ -24,27 +23,6 @@ function AuthPage() {
   const [forgot, setForgot] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function finishPendingOAuthCallback() {
-      const url = new URL(window.location.href);
-      if (!url.searchParams.has("code") && !url.searchParams.has("error")) return;
-
-      try {
-        const session = await exchangeOAuthCodeFromUrl(window.location.href);
-        const restored = session ?? (await refreshSession());
-        if (restored && !cancelled) navigate({ to: "/dashboard", replace: true });
-      } catch (error) {
-        console.error("[auth] Inline OAuth callback failed", error);
-        toast.error(error instanceof Error ? error.message : "Google sign-in failed");
-      }
-    }
-
-    void finishPendingOAuthCallback();
-    return () => { cancelled = true; };
-  }, [navigate, refreshSession]);
-
-  useEffect(() => {
     if (!authLoading && user) navigate({ to: "/dashboard", replace: true });
   }, [authLoading, user, navigate]);
 
@@ -52,18 +30,20 @@ function AuthPage() {
     e.preventDefault(); setLoading(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(getAuthErrorMessage(error));
     await refreshSession();
     navigate({ to: "/dashboard", replace: true });
   }
   async function signUp(e: React.FormEvent) {
     e.preventDefault(); setLoading(true);
+    saveAuthRedirect("/dashboard");
+    const emailRedirectTo = await getAuthCallbackUrl();
     const { error } = await supabase.auth.signUp({
       email, password,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?redirect=%2Fdashboard`, data: { full_name: name } },
+      options: { emailRedirectTo, data: { full_name: name } },
     });
     setLoading(false);
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(getAuthErrorMessage(error));
     const session = await refreshSession();
     toast.success("Account created! Check your email if confirmation is required.");
     if (session) navigate({ to: "/dashboard", replace: true });
@@ -72,41 +52,17 @@ function AuthPage() {
     setLoading(true);
     const redirectPath = getSafeAuthRedirect("/dashboard");
     saveAuthRedirect(redirectPath);
-    try {
-      const r = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectPath)}`,
-      });
-      if (r.error) {
-        const session = await refreshSession();
-        if (session) {
-          navigate({ to: redirectPath, replace: true });
-          return;
-        }
-
-        console.error("[auth] Google sign-in failed", r.error);
-        const message = r.error.message ?? "Google sign-in failed";
-        toast.error(message === "Sign in was cancelled" ? "Google sign-in was not completed." : message);
-        return;
-      }
-      if (r.redirected) return;
-      const session = await refreshSession();
-      if (session) navigate({ to: redirectPath, replace: true });
-    } catch (err) {
-      const session = await refreshSession();
-      if (session) {
-        navigate({ to: redirectPath, replace: true });
-        return;
-      }
-      console.error("[auth] Google sign-in threw", err);
-      toast.error(err instanceof Error ? err.message : "Google sign-in failed");
-    } finally {
+    const redirectTo = await getAuthCallbackUrl();
+    const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+    if (error) {
       setLoading(false);
+      toast.error(getAuthErrorMessage(error));
     }
   }
   async function reset(e: React.FormEvent) {
     e.preventDefault();
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
-    if (error) return toast.error(error.message);
+    if (error) return toast.error(getAuthErrorMessage(error));
     toast.success("Password reset email sent");
     setForgot(false);
   }
