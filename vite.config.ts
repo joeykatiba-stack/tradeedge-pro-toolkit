@@ -5,7 +5,15 @@
 //     error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+
+// The Supabase integration injects SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, but the
+// browser client reads VITE_* names that still point at the legacy project in .env.
+// Map the integration values onto the VITE_* names so the browser uses the connected project.
+const integrationEnv = loadEnv("development", process.cwd(), "");
+const supabaseUrl = process.env.SUPABASE_URL ?? integrationEnv.SUPABASE_URL;
+const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? integrationEnv.SUPABASE_PUBLISHABLE_KEY;
 
 export default defineConfig({
   tanstackStart: {
@@ -14,6 +22,12 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    define: {
+      ...(supabaseUrl ? { "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabaseUrl) } : {}),
+      ...(supabasePublishableKey
+        ? { "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(supabasePublishableKey) }
+        : {}),
+    },
     plugins: [
       VitePWA({
         registerType: "autoUpdate",
