@@ -29,7 +29,7 @@ type EvalInput = {
 // edge function to fetch and upsert it. Idempotent.
 export const ensureLevelsForSymbol = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: { symbol: string; td?: string; assetClass?: string }) => i)
+  .validator((i: { symbol: string; td?: string; assetClass?: string }) => i)
   .handler(async ({ data }) => {
     const url = `${process.env.SUPABASE_URL}/functions/v1/fetch-levels`;
     const secret = process.env.FETCH_LEVELS_CRON_SECRET;
@@ -76,7 +76,7 @@ function nearestKeyLevel(price: number, l: LevelRow): { name: string; value: num
 // Deterministic 0-100 setup quality score using ICT weightings.
 export const evaluateEntry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: EvalInput) => i)
+  .validator((i: EvalInput) => i)
   .handler(async ({ data }) => {
     const l = data.levels;
     const price = l.current_price ?? 0;

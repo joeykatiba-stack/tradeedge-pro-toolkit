@@ -32,7 +32,7 @@ export const listTrades = createServerFn({ method: "GET" })
 
 export const upsertTrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => tradeInput.parse(d))
+  .validator((d: unknown) => tradeInput.parse(d))
   .handler(async ({ context, data }) => {
     const row = { ...data, user_id: context.userId };
     if (data.id) {
@@ -47,7 +47,7 @@ export const upsertTrade = createServerFn({ method: "POST" })
 
 export const deleteTrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("trades").delete().eq("id", data.id);
     if (error) throw new Error(error.message);

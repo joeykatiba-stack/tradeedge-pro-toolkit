@@ -21,7 +21,7 @@ const profileInput = z.object({
 
 export const updateProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => profileInput.parse(d))
+  .validator((d: unknown) => profileInput.parse(d))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("profiles").update(data).eq("id", context.userId);
     if (error) throw new Error(error.message);
@@ -45,7 +45,7 @@ const settingsInput = z.object({
 
 export const updateSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => settingsInput.parse(d))
+  .validator((d: unknown) => settingsInput.parse(d))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("user_settings").update(data).eq("user_id", context.userId);
     if (error) throw new Error(error.message);
