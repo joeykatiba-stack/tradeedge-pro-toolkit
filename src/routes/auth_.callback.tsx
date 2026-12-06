@@ -13,7 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 // NOTE: the trailing underscore in this file name keeps /auth/callback a
 // top-level route instead of nesting it inside /auth (whose page renders no
 // <Outlet/>, which previously hid this screen entirely).
-export const Route = createFileRoute("/auth/callback")({
+export const Route = createFileRoute("/auth_/callback")({
   head: () => ({
     meta: [
       { title: "Completing Sign In — TradeEdge Toolkit" },
