@@ -51,6 +51,10 @@ function createSupabaseClient() {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,
       autoRefreshToken: true,
+      // OAuth and email links are completed explicitly in src/lib/auth-flow.ts,
+      // which needs the PKCE code verifier stored by signInWithOAuth.
+      flowType: 'pkce',
+      detectSessionInUrl: false,
     }
   });
 }
