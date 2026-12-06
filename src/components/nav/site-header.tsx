@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { Link, useRouterState } from "@tanstack/react-router";
-import { Menu, X, LineChart } from "lucide-react";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Menu, X, LineChart, LogOut } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { clearAuthRedirect } from "@/lib/auth-flow";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,8 +24,24 @@ const NAV = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, loading } = useAuth();
+  const router = useRouter();
+
+  async function signOut() {
+    setSigningOut(true);
+    const { error } = await supabase.auth.signOut();
+    setSigningOut(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    clearAuthRedirect();
+    setOpen(false);
+    toast.success("Signed out");
+    await router.navigate({ to: "/", replace: true });
+  }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 glass-strong">
@@ -52,7 +71,12 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <PwaInstallButton />
           {!loading && (user ? (
-            <Link to="/dashboard"><Button size="sm" variant="default">Dashboard</Button></Link>
+            <>
+              <Link to="/dashboard"><Button size="sm" variant="default">Dashboard</Button></Link>
+              <Button size="sm" variant="ghost" onClick={signOut} disabled={signingOut} aria-label="Sign out">
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </>
           ) : (
             <>
               <Link to="/auth" className="hidden sm:block"><Button size="sm" variant="ghost">Sign In</Button></Link>
@@ -76,6 +100,11 @@ export function SiteHeader() {
             ))}
             {user && (
               <Link to="/profile" onClick={() => setOpen(false)} className="px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/30">Profile</Link>
+            )}
+            {user && (
+              <button type="button" onClick={signOut} disabled={signingOut} className="text-left px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/30">
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
             )}
           </nav>
         </div>
