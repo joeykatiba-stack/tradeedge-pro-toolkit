@@ -1,7 +1,8 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
+  clearAuthParamsFromUrl,
   clearAuthRedirect,
   exchangeOAuthCodeFromUrl,
   getSafeAuthRedirect,
@@ -22,7 +23,8 @@ export const Route = createFileRoute("/auth/callback")({
 function AuthCallbackPage() {
   const navigate = useNavigate();
   const { refreshSession } = useAuth();
-  const [message, setMessage] = useState("Completing Google sign-in…");
+  const [message, setMessage] = useState("Completing sign-in…");
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,17 +39,21 @@ function AuthCallbackPage() {
         const restoredSession = exchangedSession ?? (await refreshSession());
 
         if (!restoredSession) {
-          throw new Error("Sign-in completed but no local session was restored.");
+          throw new Error("Sign-in completed but no local session was restored. Please try again.");
         }
 
+        clearAuthParamsFromUrl();
         clearAuthRedirect();
         if (!cancelled) navigate({ to: redirectTo, replace: true });
       } catch (error) {
         console.error("[auth] OAuth callback failed", error);
         const detail = error instanceof Error ? error.message : "Unknown authentication error";
-        setMessage("Google sign-in could not be completed.");
-        toast.error(detail);
-        if (!cancelled) navigate({ to: "/auth", replace: true });
+        clearAuthParamsFromUrl();
+        if (!cancelled) {
+          setFailed(true);
+          setMessage(detail);
+          toast.error(detail);
+        }
       }
     }
 
@@ -59,7 +65,17 @@ function AuthCallbackPage() {
 
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-16">
-      <div className="text-sm text-muted-foreground">{message}</div>
+      <div className="w-full max-w-md glass-strong rounded-3xl p-8 text-center space-y-4">
+        <p className="text-sm text-muted-foreground">{message}</p>
+        {failed && (
+          <Link
+            to="/auth"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          >
+            Back to sign in
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
