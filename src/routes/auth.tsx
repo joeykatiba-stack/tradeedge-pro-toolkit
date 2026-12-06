@@ -55,6 +55,16 @@ function AuthPage() {
     toast.success("Password reset email sent");
     setForgot(false);
   }
+  async function sendMagicLink() {
+    if (!email) return toast.error("Enter your email first.");
+    setLoading(true);
+    saveAuthRedirect("/dashboard");
+    const emailRedirectTo = await getAuthCallbackUrl();
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } });
+    setLoading(false);
+    if (error) return toast.error(getAuthErrorMessage(error));
+    toast.success("Check your email for a sign-in link.");
+  }
 
   return (
     <div className="container mx-auto px-4 py-16 min-h-[calc(100vh-4rem)] flex items-center justify-center">
@@ -84,6 +94,7 @@ function AuthPage() {
                   <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
                   <div><Label>Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
                   <Button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-primary to-primary-glow text-primary-foreground">{loading ? "Signing in..." : "Sign In"}</Button>
+                  <Button type="button" variant="outline" disabled={loading} className="w-full" onClick={sendMagicLink}>Email me a sign-in link</Button>
                   <button type="button" className="text-xs text-muted-foreground hover:text-foreground w-full text-center" onClick={() => setForgot(true)}>Forgot password?</button>
                 </form>
               </TabsContent>
