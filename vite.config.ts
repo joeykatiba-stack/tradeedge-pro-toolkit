@@ -22,6 +22,9 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
+    server: {
+      allowedHosts: ["sb-3lcsd09615gz.vercel.run"],
+    },
     define: {
       ...(supabaseUrl ? { "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(supabaseUrl) } : {}),
       ...(supabasePublishableKey
